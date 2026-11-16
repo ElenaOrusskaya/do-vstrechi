@@ -4,6 +4,7 @@ import { iconMarkup } from './layout.js';
 
 export function createInterface(root) {
   const select = (selector) => root.querySelector(selector);
+  const game = select('.game');
   const stage = select('.stage');
   const sound = select('[data-sound]');
   const overlay = select('.overlay');
@@ -36,9 +37,15 @@ export function createInterface(root) {
       toast.hidden = true;
     }
 
-    if (!overlay.hidden) cardButton.focus({ preventScroll: true });
-    else if (name === 'menu') start.focus({ preventScroll: true });
-    else if (name === 'playing') stage.focus({ preventScroll: true });
+    if (!overlay.hidden) {
+      cardButton.focus({ preventScroll: true });
+      overlay.scrollIntoView({ block: 'nearest' });
+    } else if (name === 'menu') {
+      start.focus({ preventScroll: true });
+    } else if (name === 'playing') {
+      stage.focus({ preventScroll: true });
+      if (touch.getClientRects().length) game.scrollIntoView({ block: 'nearest' });
+    }
   }
 
   function card({ icon, kicker, title, body, action, secondary = false }) {

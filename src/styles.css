@@ -19,7 +19,6 @@
 }
 
 body {
-  min-width: 280px;
   margin: 0;
   background:
     radial-gradient(ellipse at 46% 2%, #fffaf4 10%, transparent 70%),
@@ -188,7 +187,8 @@ button:focus-visible,
 .stage {
   position: relative;
   display: grid;
-  aspect-ratio: 20 / 9;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
   overflow: hidden;
   border: 2px solid #523c60;
   border-radius: 8px;
@@ -199,10 +199,11 @@ button:focus-visible,
   outline: none;
 }
 .scene {
-  position: absolute;
+  display: block;
+  grid-area: 1 / 1;
+  align-self: center;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
   image-rendering: pixelated;
 }
 .stage[data-mode='menu']::after {
@@ -217,6 +218,7 @@ button:focus-visible,
   position: relative;
   z-index: 1;
   display: flex;
+  grid-area: 1 / 1;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
@@ -245,11 +247,13 @@ button:focus-visible,
 }
 .cover h1 {
   margin: 0;
+  max-width: 100%;
   line-height: 0;
 }
 .title-art {
   display: block;
   width: clamp(220px, 28vw, 360px);
+  max-width: 100%;
   height: auto;
   image-rendering: pixelated;
 }
@@ -375,6 +379,7 @@ button:focus-visible,
   position: relative;
   z-index: 2;
   display: grid;
+  grid-area: 1 / 1;
   justify-items: center;
   align-items: center;
   padding: 18px;
@@ -548,7 +553,9 @@ kbd {
   white-space: nowrap;
 }
 
-@media (any-pointer: coarse), (max-width: 560px) {
+@media (any-pointer: coarse),
+  (max-width: 560px),
+  (orientation: landscape) and (max-height: 500px) and (max-width: 1024px) {
   .touch-controls {
     display: flex;
     justify-content: space-between;
@@ -575,6 +582,10 @@ kbd {
   .touch-direction button {
     font-size: 20px;
   }
+  .stage-pause {
+    width: 44px;
+    height: 44px;
+  }
   .touch-controls button.is-held {
     background: #e4c7e1;
     transform: translateY(1px);
@@ -594,11 +605,14 @@ kbd {
   .site-header {
     padding-block: 17px;
   }
-  .stage[data-mode='menu'] {
-    min-height: 325px;
+  .stage[data-mode='menu']::after {
+    display: none;
   }
   .cover {
-    padding: 30px;
+    grid-area: 2 / 1;
+    width: 100%;
+    padding: 16px 21px 22px;
+    background: #473153;
   }
   .location-label {
     margin-bottom: 14px;
@@ -663,19 +677,6 @@ kbd {
   .stat-value {
     font-size: 13px;
   }
-  .stage[data-mode='menu'] {
-    aspect-ratio: 1.13;
-    min-height: 275px;
-  }
-  .stage[data-mode='menu'] .scene {
-    object-position: 66% center;
-  }
-  .stage[data-mode='menu']::after {
-    background: linear-gradient(90deg, #40264fec, #4d3063ac 51%, #4d306338 90%);
-  }
-  .cover {
-    padding: 21px;
-  }
   .title-art {
     width: clamp(168px, 54vw, 260px);
   }
@@ -683,7 +684,6 @@ kbd {
     display: none;
   }
   .cover p {
-    max-width: 175px;
     font-size: 13px;
   }
   .overlay {
@@ -707,11 +707,7 @@ kbd {
     padding: 4px 6px;
   }
   .stage-toast {
-    top: 32px;
-  }
-  .stage-pause {
-    width: 31px;
-    height: 24px;
+    top: 54px;
   }
   .stage-pause .pixel-icon {
     width: 20px;
@@ -734,6 +730,79 @@ kbd {
   }
   .site-footer {
     padding-block: 10px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1024px) {
+  .shell {
+    width: min(calc(100% - 24px), max(250px, calc((100vh - 155px) * 20 / 9)));
+    width: min(calc(100% - 24px), max(250px, calc((100svh - 155px) * 20 / 9)));
+  }
+  .site-header {
+    padding-block: 5px;
+  }
+  .game {
+    padding: 5px;
+  }
+  .hud {
+    margin-bottom: 4px;
+  }
+  .stat {
+    padding: 4px 1px;
+  }
+  .stat-icon {
+    display: none;
+  }
+  .stat-text {
+    gap: 3px;
+    text-align: center;
+  }
+  .stat-label {
+    font-size: 8px;
+    letter-spacing: 0;
+  }
+  .stat-value {
+    font-size: 13px;
+  }
+  .stage[data-mode='menu']::after {
+    display: block;
+  }
+  .cover {
+    grid-area: 1 / 1;
+    width: fit-content;
+    padding: 12px;
+    background: transparent;
+  }
+  .title-art {
+    width: 140px;
+  }
+  .location-label,
+  .cover p {
+    margin-block: 0 6px;
+  }
+  .overlay {
+    padding: 8px;
+  }
+  .card {
+    padding: 12px 13px 15px;
+  }
+  .card-icon {
+    width: 32px;
+    height: 32px;
+    margin-bottom: 6px;
+  }
+  .card-icon .pixel-icon {
+    width: 28px;
+    height: 28px;
+  }
+  .card #card-body {
+    margin-bottom: 12px;
+    font-size: 13px;
+  }
+  .touch-controls {
+    margin-top: 5px;
+  }
+  .details {
+    grid-template-columns: 1fr;
   }
 }
 @media (prefers-reduced-motion: reduce) {
