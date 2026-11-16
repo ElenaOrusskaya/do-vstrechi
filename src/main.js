@@ -33,6 +33,17 @@ function changeMode(next) {
   elapsed = 0;
   mode = next;
   ui.mode(mode);
+  sound.setMode(mode);
+}
+
+async function startSound(cue) {
+  try {
+    const enabled = await sound.start();
+    ui.setSound(enabled);
+    if (enabled && cue) sound.play(cue);
+  } catch {
+    ui.setSound(false);
+  }
 }
 
 function begin() {
@@ -42,7 +53,7 @@ function begin() {
   ui.counts(run.counts);
   ui.intro();
   changeMode('intro');
-  sound.play('start');
+  void startSound('start');
 }
 
 function pause() {
@@ -150,7 +161,10 @@ ui.sound.addEventListener('click', async () => {
 });
 ui.cardButton.addEventListener('click', () => {
   if (mode === 'complete') begin();
-  else changeMode('playing');
+  else {
+    changeMode('playing');
+    void startSound();
+  }
 });
 ui.cardSecondary.addEventListener('click', () => {
   run = createRun();
@@ -174,5 +188,6 @@ window.addEventListener('keydown', (event) => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode === 'playing') pause();
+  sound.syncVolume();
 });
 requestAnimationFrame(frame);
