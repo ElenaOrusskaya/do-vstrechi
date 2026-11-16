@@ -1,0 +1,133 @@
+import { NOTES, TOTALS, ZONES } from '../game/level.js';
+import { drawIcons, drawTitle } from '../art/pixels.js';
+import { iconMarkup } from './layout.js';
+
+export function createInterface(root) {
+  const select = (selector) => root.querySelector(selector);
+  const stage = select('.stage');
+  const sound = select('[data-sound]');
+  const overlay = select('.overlay');
+  const cardButton = select('[data-card-button]');
+  const cardSecondary = select('[data-card-secondary]');
+  const toast = select('[data-toast]');
+  const caption = select('[data-caption]');
+  const start = select('[data-start]');
+  const pause = select('[data-pause]');
+  const touch = select('.touch-controls');
+  const cover = select('.cover');
+  const top = select('.stage-top');
+  const details = select('.details');
+  let toastTimer;
+
+  drawIcons(root);
+  drawTitle(select('.title-art'));
+
+  function mode(name) {
+    stage.dataset.mode = name;
+    cover.hidden = name !== 'menu';
+    top.hidden = name !== 'playing';
+    caption.hidden = name !== 'reunion';
+    touch.hidden = name !== 'playing';
+    overlay.hidden = !['intro', 'note', 'paused', 'complete'].includes(name);
+    sound.inert = !overlay.hidden;
+    details.inert = !overlay.hidden;
+    if (name !== 'playing') {
+      window.clearTimeout(toastTimer);
+      toast.hidden = true;
+    }
+
+    if (!overlay.hidden) cardButton.focus({ preventScroll: true });
+    else if (name === 'menu') start.focus({ preventScroll: true });
+    else if (name === 'playing') stage.focus({ preventScroll: true });
+  }
+
+  function card({ icon, kicker, title, body, action, secondary = false }) {
+    const graphic = select('[data-card-icon]');
+    graphic.innerHTML = iconMarkup(icon);
+    drawIcons(graphic);
+    select('[data-card-kicker]').textContent = kicker;
+    select('#card-title').textContent = title;
+    select('#card-body').textContent = body;
+    cardButton.textContent = action;
+    cardSecondary.hidden = !secondary;
+  }
+
+  return {
+    stage,
+    start,
+    pause,
+    sound,
+    cardButton,
+    cardSecondary,
+    canvas: select('.scene'),
+    mode,
+    intro() {
+      card({
+        icon: 'home',
+        kicker: 'Новый Белград',
+        title: '17 ноября 2025 года',
+        body: 'Ваня выходит из дома. Лена сегодня прилетает в Белград! По дороге собери три жёлтых тюльпана и забери пакет LEGO для неё.',
+        action: 'В путь',
+      });
+    },
+    note(index) {
+      card({
+        icon: 'heart',
+        kicker: `Записка от Лены · ${index + 1} из ${NOTES.length}`,
+        ...NOTES[index],
+        action: 'Дальше',
+      });
+    },
+    paused() {
+      card({
+        icon: 'pause',
+        kicker: 'До встречи!',
+        title: 'Пауза',
+        body: 'Ваня немного передохнёт. Лена ждёт.',
+        action: 'Продолжить',
+        secondary: true,
+      });
+    },
+    complete() {
+      card({
+        icon: 'heart',
+        kicker: 'С годовщиной, любимый!',
+        title: 'Наша игра только началась',
+        body: 'Ваня, я очень сильно тебя люблю. Как же я рада, что тогда прилетела к тебе. Я бы снова выбрала тот рейс, тот день и тебя. Твоя Лена.',
+        action: 'Сыграть ещё раз',
+      });
+    },
+    zone(index) {
+      select('[data-location]').textContent = ZONES[index].subtitle;
+      for (const button of root.querySelectorAll('[data-zone]')) {
+        const current = Number(button.dataset.zone) === index;
+        if (current) button.setAttribute('aria-current', 'step');
+        else button.removeAttribute('aria-current');
+      }
+    },
+    counts(counts) {
+      for (const [kind, value] of Object.entries(counts)) {
+        const stat = select(`[data-count="${kind}"]`);
+        stat.textContent = kind === 'burger' ? String(value) : `${value} / ${TOTALS[kind]}`;
+        stat.closest('.stat').classList.toggle('is-complete', value === TOTALS[kind]);
+      }
+    },
+    toast(message) {
+      window.clearTimeout(toastTimer);
+      toast.textContent = message;
+      toast.hidden = false;
+      toastTimer = window.setTimeout(() => {
+        toast.hidden = true;
+      }, 3600);
+    },
+    caption(message) {
+      caption.textContent = message;
+    },
+    setSound(enabled) {
+      sound.setAttribute('aria-pressed', String(enabled));
+      sound.setAttribute('aria-label', enabled ? 'Выключить звук' : 'Включить звук');
+      sound.querySelector('img').dataset.icon = enabled ? 'sound' : 'mute';
+      drawIcons(sound);
+    },
+  };
+}

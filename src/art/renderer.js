@@ -1,0 +1,125 @@
+import { AIRPORT_MEETING, FLOOR, HEIGHT, ITEMS, PLATFORMS, WIDTH } from '../game/level.js';
+import { character, icon, rect } from './pixels.js';
+import { background, frontDoor, landmarks, sign } from './scenery.js';
+
+const sparkColors = {
+  burger: '#fff1a3',
+  tulip: '#fff3ae',
+  heart: '#ffa0b0',
+  bag: '#ffe585',
+};
+
+function platform(ctx, { x: worldX, y, w, h, kind }, camera) {
+  const x = worldX - camera;
+  if (x + w < 0 || x > WIDTH) return;
+  if (kind === 'brick') {
+    rect(ctx, '#7b566f', x, y, w, h);
+    rect(ctx, '#cc9990', x, y, w, 2);
+    for (let dx = 2; dx < w - 8; dx += 12) {
+      rect(ctx, '#a77582', x + dx, y + 3, 9, 3);
+    }
+  } else if (kind === 'luggage') {
+    rect(ctx, '#4c425e', x + w / 2 - 4, y - 3, 8, 4);
+    rect(ctx, '#55415c', x, y, w, h);
+    rect(ctx, '#a37589', x + 2, y + 2, w - 5, h - 4);
+    rect(ctx, '#c18c98', x + 5, y + 2, 2, h - 4);
+    rect(ctx, '#c18c98', x + w - 10, y + 2, 2, h - 4);
+  } else {
+    rect(ctx, '#7c5367', x, y, w, h);
+    rect(ctx, kind === 'crate' ? '#a96f69' : '#c38b92', x + 2, y + 2, w - 4, h - 4);
+    rect(ctx, '#e3ad96', x + 2, y + 2, w - 4, 2);
+    for (let dx = 5; dx < w - 6; dx += 6) {
+      rect(ctx, kind === 'crate' ? '#875e63' : '#f0bd91', x + dx, y + 6, 3, h - 9);
+    }
+  }
+}
+
+function shadow(ctx, x, width) {
+  rect(ctx, '#947185', x + 2, FLOOR - 1, width, 1);
+  rect(ctx, '#a6838d', x, FLOOR, width + 4, 1);
+}
+
+export function paintCover(ctx, time) {
+  background(ctx, 0, 0, true);
+  shadow(ctx, 302, 40);
+  character(ctx, 'vanya', 300, FLOOR, { zoom: 3 });
+  icon(ctx, 'tulip', 350, 166 + Math.round(Math.sin(time / 470)), 2);
+  icon(ctx, 'burger', 390, 171 - Math.round(Math.sin(time / 510)), 2);
+  rect(ctx, '#ffe8ad', 368, 163, 3, 1);
+  rect(ctx, '#ffe8ad', 369, 162, 1, 3);
+}
+
+export function paintRun(ctx, run, sparks) {
+  const { camera, player, frame, zone } = run;
+  background(ctx, camera, zone);
+  if (camera < 77) frontDoor(ctx, camera);
+  landmarks(ctx, camera);
+  if (camera < 75) sign(ctx, 23 - camera, 158, 'DOM', 26);
+  for (const solid of PLATFORMS) platform(ctx, solid, camera);
+  for (const item of ITEMS) {
+    if (run.collected.has(item.id) || item.x < camera - 10 || item.x > camera + WIDTH + 10) {
+      continue;
+    }
+    const bob = Math.round(Math.sin((frame + item.x) / 13) * 2);
+    const widthOffset = item.kind === 'tulip' ? 7 : 9;
+    icon(ctx, item.kind, item.x - camera - widthOffset, item.y - 8 + bob, 2);
+    if (item.kind !== 'burger' && (frame + item.x) % 45 < 21) {
+      rect(ctx, '#fff0a9', item.x - camera + 10, item.y - 12, 3, 1);
+      rect(ctx, '#fff0a9', item.x - camera + 11, item.y - 13, 1, 3);
+    }
+  }
+  const x = player.x - camera;
+  if (player.grounded && player.y + player.h === FLOOR) shadow(ctx, x, 12);
+  const moving = Math.abs(player.vx) > 0.4 && player.grounded;
+  character(ctx, 'vanya', x - 1, player.y + player.h, {
+    facing: player.facing,
+    step: moving ? [-1, 0, 2, 0][Math.floor(frame / 5) % 4] : 0,
+    jump: !player.grounded,
+  });
+  const lenaX = AIRPORT_MEETING + 33 - camera;
+  if (lenaX < WIDTH) {
+    shadow(ctx, lenaX, 12);
+    character(ctx, 'lena', lenaX, FLOOR, { facing: -1 });
+    icon(ctx, 'heart', lenaX + 3, 142 + Math.round(Math.sin(frame / 15) * 2));
+  }
+
+  for (const spark of sparks) {
+    for (let i = 0; i < 6; i++) {
+      const angle = i * (Math.PI / 3);
+      const distance = spark.age * 0.68 + 2;
+      rect(
+        ctx,
+        sparkColors[spark.kind],
+        spark.x - camera + Math.cos(angle) * distance,
+        spark.y + Math.sin(angle) * distance - spark.age * 0.3,
+        spark.age < 12 ? 2 : 1,
+        spark.age < 12 ? 2 : 1,
+      );
+    }
+  }
+}
+
+export function paintReunion(ctx, time, reducedMotion) {
+  background(ctx, 160, 2, true);
+  const walk = reducedMotion ? 1 : Math.min(time / 1300, 1);
+  const close = reducedMotion ? 1 : Math.min(Math.max((time - 1850) / 650, 0), 1);
+  const x = 144 + walk * 57 + close * 15;
+  const lenaX = 285 - walk * 31 - close * 7;
+  const kiss = time > 2750;
+  shadow(ctx, x, 33);
+  shadow(ctx, lenaX, 33);
+  const walking = walk < 1 || (close > 0 && close < 1);
+  const step = walking ? [0, 2, 0, -1][Math.floor(time / 90) % 4] : 0;
+  character(ctx, 'vanya', x, FLOOR, { zoom: 3, step, embrace: close === 1 });
+  character(ctx, 'lena', lenaX, FLOOR, { zoom: 3, facing: -1, step, embrace: close === 1 });
+  if (walk === 1 && close < 1) {
+    icon(ctx, 'tulip', 238, 131, 2);
+    icon(ctx, 'bag', 247, 154, 2);
+  }
+  if (kiss) {
+    icon(ctx, 'heart', 251, 76 - (reducedMotion ? 0 : Math.sin(time / 230) * 2), 3);
+    icon(ctx, 'heart', 232, 86, 1);
+    icon(ctx, 'heart', 284, 87, 1);
+  }
+  rect(ctx, '#f8d0ae', 0, HEIGHT - 1, WIDTH, 1);
+}
