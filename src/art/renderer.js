@@ -102,9 +102,14 @@ export function paintRun(ctx, run, sparks) {
 export function paintReunion(ctx, time, reducedMotion) {
   background(ctx, 160, 2, true);
   const walk = reducedMotion ? 1 : Math.min(time / 1300, 1);
-  const close = reducedMotion ? 1 : Math.min(Math.max((time - 1850) / 650, 0), 1);
-  const x = 144 + walk * 57 + close * 15;
-  const lenaX = 285 - walk * 31 - close * 7;
+  const close = reducedMotion
+    ? Number(time >= 2500)
+    : Math.min(Math.max((time - 1850) / 650, 0), 1);
+  const lean = reducedMotion
+    ? Number(time > 2750)
+    : Math.min(Math.max((time - 2600) / 250, 0), 1);
+  const x = 144 + walk * 57 + close * 15 + lean * 4;
+  const lenaX = 285 - walk * 31 - close * 7 - lean * 4;
   const kiss = time > 2750;
   shadow(ctx, x, 33);
   shadow(ctx, lenaX, 33);
@@ -112,8 +117,10 @@ export function paintReunion(ctx, time, reducedMotion) {
   const step = walking ? [0, 2, 0, -1][Math.floor(time / 90) % 4] : 0;
   character(ctx, 'vanya', x, FLOOR, { zoom: 3, step, embrace: close === 1 });
   character(ctx, 'lena', lenaX, FLOOR, { zoom: 3, facing: -1, step, embrace: close === 1 });
-  if (walk === 1 && close < 1) {
-    icon(ctx, 'tulip', 238, 131, 2);
+  if (time >= 1300 && close < 1) {
+    icon(ctx, 'tulip', 234, 131, 2);
+    icon(ctx, 'tulip', 244, 127, 2);
+    icon(ctx, 'tulip', 251, 132, 2);
     icon(ctx, 'bag', 247, 154, 2);
   }
   if (kiss) {
