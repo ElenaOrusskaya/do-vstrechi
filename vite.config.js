@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { URL } from 'node:url';
 
 const portableBuild = {
   name: 'portable-html',
@@ -19,7 +20,17 @@ const portableBuild = {
       () => `<script type="module">${javascript.replace(/<\/script/gi, '<\\/script')}</script>`,
     );
     html = html.replace(style[0], () => `<style>${css}</style>`);
-    await writeFile(file, html);
+
+    const sharePage = 'anniversary.html';
+    const shareHtml = html.replace(
+      /(<meta\s+property="og:url"\s+content=")([^"]+)(")/,
+      (_, prefix, url, suffix) => `${prefix}${new URL(sharePage, url).href}${suffix}`,
+    );
+    if (shareHtml === html) throw new Error('Expected a distinct Open Graph URL for sharing');
+    await Promise.all([
+      writeFile(file, html),
+      writeFile(resolve('dist', sharePage), shareHtml),
+    ]);
   },
 };
 
