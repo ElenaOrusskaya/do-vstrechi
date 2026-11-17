@@ -1,4 +1,4 @@
-import { NOTES, TOTALS, ZONES } from '../game/level.js';
+import { MAX_ENERGY, NOTES, TOTALS, ZONES } from '../game/level.js';
 import { drawIcons, drawTitle } from '../art/pixels.js';
 import { iconMarkup } from './layout.js';
 
@@ -20,6 +20,8 @@ export function createInterface(root) {
   const cover = select('.cover');
   const top = select('.stage-top');
   const details = select('.details');
+  const energy = select('[data-energy]');
+  const cups = energy.querySelectorAll('.pixel-icon');
   let toastTimer;
 
   drawIcons(root);
@@ -31,7 +33,7 @@ export function createInterface(root) {
     top.hidden = name !== 'playing';
     caption.hidden = name !== 'reunion';
     touch.hidden = name !== 'playing';
-    overlay.hidden = !['intro', 'note', 'paused', 'complete'].includes(name);
+    overlay.hidden = !['intro', 'note', 'paused', 'exhausted', 'complete'].includes(name);
     sound.inert = !overlay.hidden;
     details.inert = !overlay.hidden;
     if (name !== 'playing') {
@@ -70,6 +72,11 @@ export function createInterface(root) {
     cardSecondary,
     canvas: select('.scene'),
     mode,
+    energy(value) {
+      energy.setAttribute('aria-valuenow', String(value));
+      energy.setAttribute('aria-valuetext', `${value} из ${MAX_ENERGY} порций бамбла`);
+      cups.forEach((cup, index) => cup.classList.toggle('is-empty', index >= value));
+    },
     weapon(armed) {
       attack.disabled = !armed;
       touchTip.textContent = armed
@@ -81,7 +88,7 @@ export function createInterface(root) {
         icon: 'home',
         kicker: 'Новый Белград',
         title: '17 ноября 2025 года',
-        body: 'Ваня выходит из дома. Лена сегодня прилетает в Белград! По дороге собери три жёлтых тюльпана и забери пакет LEGO для неё.',
+        body: 'Ваня выходит из дома после трёх утренних бамблов. Лена сегодня прилетает в Белград! По дороге собери три жёлтых тюльпана и забери пакет LEGO для неё.',
         action: 'В путь',
       });
     },
@@ -101,6 +108,15 @@ export function createInterface(root) {
         body: 'Ваня немного передохнёт. Лена ждёт.',
         action: 'Продолжить',
         secondary: true,
+      });
+    },
+    exhausted() {
+      card({
+        icon: 'coffee',
+        kicker: 'Энергия · 0 / 3',
+        title: 'Ваня уснул',
+        body: 'Что-то я устал. Недостаток бамбла в крови.',
+        action: 'Начать сначала',
       });
     },
     complete() {

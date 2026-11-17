@@ -1,4 +1,4 @@
-import { TOTALS, ZONES } from '../game/level.js';
+import { MAX_ENERGY, TOTALS, ZONES } from '../game/level.js';
 
 const pixel = (name, className = '') =>
   `<img class="pixel-icon ${className}" data-icon="${name}" width="13" height="13" alt="" />`;
@@ -26,7 +26,11 @@ export function mount(root) {
     </header>
     <main class="shell">
       <section class="game" aria-label="Пиксельная игра «До встречи!»">
-        <div class="hud" aria-label="Собранные предметы">
+        <div class="hud" aria-label="Энергия и собранные предметы">
+          <div class="stat stat--energy" data-energy role="meter" aria-label="Энергия" aria-valuemin="0" aria-valuemax="${MAX_ENERGY}" aria-valuenow="${MAX_ENERGY}">
+            <span class="eyebrow stat-label">Энергия</span>
+            <div class="energy-cups" aria-hidden="true">${pixel('coffee').repeat(MAX_ENERGY)}</div>
+          </div>
           ${stats
             .map(
               ([kind, label, value]) => `

@@ -28,6 +28,7 @@ let reunionCaption = '';
 ui.stage.tabIndex = -1;
 ui.zone(0);
 ui.counts(run.counts);
+ui.energy(run.energy);
 
 function changeMode(next) {
   input.clear();
@@ -47,13 +48,18 @@ async function startSound(cue) {
   }
 }
 
-function begin() {
+function resetRun() {
   run = createRun();
   sound.setCombat(false);
   sparks = [];
   ui.weapon(false);
   ui.zone(0);
   ui.counts(run.counts);
+  ui.energy(run.energy);
+}
+
+function begin() {
+  resetRun();
   ui.intro();
   changeMode('intro');
   void startSound('start');
@@ -89,8 +95,15 @@ function handle(event, time) {
     case 'reflect':
     case 'defeat':
     case 'combat-hit':
+    case 'coffee':
       sparks.push({ ...event, kind: event.type, age: 0 });
       sound.play(event.type);
+      if (event.type === 'combat-hit' || event.type === 'coffee') ui.energy(run.energy);
+      break;
+    case 'exhausted':
+      ui.exhausted();
+      changeMode('exhausted');
+      sound.play('exhausted');
       break;
     case 'jump':
       sound.play('jump');
@@ -183,16 +196,13 @@ ui.sound.addEventListener('click', async () => {
 ui.cardButton.addEventListener('click', () => {
   if (mode === 'complete') begin();
   else {
+    if (mode === 'exhausted') resetRun();
     changeMode('playing');
     void startSound();
   }
 });
 ui.cardSecondary.addEventListener('click', () => {
-  run = createRun();
-  sound.setCombat(false);
-  ui.weapon(false);
-  ui.zone(0);
-  ui.counts(run.counts);
+  resetRun();
   changeMode('menu');
 });
 window.addEventListener('keydown', (event) => {
@@ -200,7 +210,10 @@ window.addEventListener('keydown', (event) => {
     if (mode === 'playing') pause();
     else if (mode === 'paused') changeMode('playing');
   }
-  if (['intro', 'note', 'paused', 'complete'].includes(mode) && event.code === 'Tab') {
+  if (
+    ['intro', 'note', 'paused', 'exhausted', 'complete'].includes(mode) &&
+    event.code === 'Tab'
+  ) {
     event.preventDefault();
     const next =
       !ui.cardSecondary.hidden && document.activeElement === ui.cardButton

@@ -3,6 +3,13 @@ export const HEIGHT = 216;
 export const FLOOR = 188;
 export const WORLD_END = 2832;
 export const AIRPORT_MEETING = 2700;
+export const MAX_ENERGY = 3;
+
+export const ENCOUNTERS = [
+  { x: 212, coffee: [393, 415] },
+  { x: 1458, coffee: [1503, 1518] },
+  { x: 2578, coffee: [2625, 2655] },
+];
 
 export const ZONES = [
   { name: 'Новый Белград', subtitle: 'Новый Белград', start: 0, checkpoint: 68, icon: 'home' },

@@ -13,6 +13,7 @@ const sparkColors = {
   reflect: '#ffe68d',
   defeat: '#cba4fa',
   'combat-hit': '#ff9a9e',
+  coffee: '#ffd38a',
 };
 
 function platform(ctx, { x: worldX, y, w, h, kind }, camera) {
@@ -45,50 +46,27 @@ function shadow(ctx, x, width) {
   rect(ctx, '#a6838d', x, FLOOR, width + 4, 1);
 }
 
-export function paintCover(ctx, time) {
-  background(ctx, 0, 0, true);
-  shadow(ctx, 302, 40);
-  character(ctx, 'vanya', 300, FLOOR, { zoom: 3 });
-  icon(ctx, 'tulip', 350, 166 + Math.round(Math.sin(time / 470)), 2);
-  icon(ctx, 'burger', 390, 171 - Math.round(Math.sin(time / 510)), 2);
-  rect(ctx, '#ffe8ad', 368, 163, 3, 1);
-  rect(ctx, '#ffe8ad', 369, 162, 1, 3);
+function paintSleepingVanya(ctx, x, feet) {
+  shadow(ctx, x - 5, 28);
+  ctx.save();
+  ctx.translate(Math.round(x - 6), Math.round(feet - 13));
+  ctx.rotate(Math.PI / 2);
+  character(ctx, 'vanya', 0, 0);
+  ctx.restore();
+  ctx.save();
+  ctx.fillStyle = '#ffeac2';
+  ctx.font = 'bold 8px monospace';
+  ctx.fillText('z', Math.round(x + 18), Math.round(feet - 18));
+  ctx.fillText('z', Math.round(x + 25), Math.round(feet - 25));
+  ctx.restore();
 }
 
-export function paintRun(ctx, run, sparks) {
-  const { camera, player, frame, zone, combat } = run;
-  background(ctx, camera, zone);
-  if (camera < 77) frontDoor(ctx, camera);
-  landmarks(ctx, camera);
-  if (camera < 75) sign(ctx, 23 - camera, 158, 'DOM', 26);
-  for (const solid of PLATFORMS) platform(ctx, solid, camera);
-  for (const item of ITEMS) {
-    if (run.collected.has(item.id) || item.x < camera - 10 || item.x > camera + WIDTH + 10) {
-      continue;
-    }
-    const bob = Math.round(Math.sin((frame + item.x) / 13) * 2);
-    const widthOffset = item.kind === 'tulip' ? 7 : 9;
-    icon(ctx, item.kind, item.x - camera - widthOffset, item.y - 8 + bob, 2);
-    if (item.kind !== 'burger' && (frame + item.x) % 45 < 21) {
-      rect(ctx, '#fff0a9', item.x - camera + 10, item.y - 12, 3, 1);
-      rect(ctx, '#fff0a9', item.x - camera + 11, item.y - 13, 1, 3);
-    }
-  }
-  if (!combat.armed) {
-    paintTrident(
-      ctx,
-      TRIDENT.x - camera,
-      TRIDENT.y - 15 + Math.round(Math.sin(frame / 10) * 2),
-    );
-  }
-  for (const enemy of combat.enemies) {
-    if (!enemy.defeated && enemy.x + enemy.w >= camera && enemy.x <= camera + WIDTH) {
-      paintEnemy(ctx, enemy, camera, frame);
-    }
-  }
-  for (const shot of combat.shots) paintShot(ctx, shot, camera);
-
+function paintVanya(ctx, { camera, player, frame, combat, energy }) {
   const x = player.x - camera;
+  if (energy === 0) {
+    paintSleepingVanya(ctx, x, Math.min(FLOOR, player.y + player.h));
+    return;
+  }
   const strike = thrust(combat, player, frame);
   const facing = strike?.facing ?? player.facing;
   if (player.grounded && player.y + player.h === FLOOR) shadow(ctx, x, 12);
@@ -111,6 +89,60 @@ export function paintRun(ctx, run, sparks) {
     paintTrident(ctx, x + (facing === 1 ? player.w + 3 : -3), player.y + 4);
   }
   ctx.restore();
+}
+
+export function paintCover(ctx, time) {
+  background(ctx, 0, 0, true);
+  shadow(ctx, 302, 40);
+  character(ctx, 'vanya', 300, FLOOR, { zoom: 3 });
+  icon(ctx, 'tulip', 350, 166 + Math.round(Math.sin(time / 470)), 2);
+  icon(ctx, 'burger', 390, 171 - Math.round(Math.sin(time / 510)), 2);
+  rect(ctx, '#ffe8ad', 368, 163, 3, 1);
+  rect(ctx, '#ffe8ad', 369, 162, 1, 3);
+}
+
+export function paintRun(ctx, run, sparks) {
+  const { camera, frame, zone, combat, coffees } = run;
+  background(ctx, camera, zone);
+  if (camera < 77) frontDoor(ctx, camera);
+  landmarks(ctx, camera);
+  if (camera < 75) sign(ctx, 23 - camera, 158, 'DOM', 26);
+  for (const solid of PLATFORMS) platform(ctx, solid, camera);
+  for (const item of ITEMS) {
+    if (run.collected.has(item.id) || item.x < camera - 10 || item.x > camera + WIDTH + 10) {
+      continue;
+    }
+    const bob = Math.round(Math.sin((frame + item.x) / 13) * 2);
+    const widthOffset = item.kind === 'tulip' ? 7 : 9;
+    icon(ctx, item.kind, item.x - camera - widthOffset, item.y - 8 + bob, 2);
+    if (item.kind !== 'burger' && (frame + item.x) % 45 < 21) {
+      rect(ctx, '#fff0a9', item.x - camera + 10, item.y - 12, 3, 1);
+      rect(ctx, '#fff0a9', item.x - camera + 11, item.y - 13, 1, 3);
+    }
+  }
+  for (const coffee of coffees) {
+    const x = coffee.x - camera;
+    if (x < -10 || x > WIDTH + 10) continue;
+    const bob = Math.round(Math.sin((frame + coffee.x) / 11) * 2);
+    icon(ctx, 'coffee', x - 9, coffee.y - 10 + bob, 2);
+    rect(ctx, '#fff2a4', x + 11, coffee.y - 10 + bob, 3, 1);
+    rect(ctx, '#fff2a4', x + 12, coffee.y - 11 + bob, 1, 3);
+  }
+  if (!combat.armed) {
+    paintTrident(
+      ctx,
+      TRIDENT.x - camera,
+      TRIDENT.y - 15 + Math.round(Math.sin(frame / 10) * 2),
+    );
+  }
+  for (const enemy of combat.enemies) {
+    if (!enemy.defeated && enemy.x + enemy.w >= camera && enemy.x <= camera + WIDTH) {
+      paintEnemy(ctx, enemy, camera, frame);
+    }
+  }
+  for (const shot of combat.shots) paintShot(ctx, shot, camera);
+
+  paintVanya(ctx, run);
   const lenaX = AIRPORT_MEETING + 33 - camera;
   if (lenaX < WIDTH) {
     shadow(ctx, lenaX, 12);

@@ -4,6 +4,7 @@ import {
   AIRPORT_MEETING,
   FLOOR,
   ITEMS,
+  MAX_ENERGY,
   SOLIDS,
   TOTALS,
   WIDTH,
@@ -12,7 +13,7 @@ import {
   zoneAt,
 } from './level.js';
 
-const SPEED = 2.5;
+const SPEED_BY_ENERGY = [0, 1.9, 2.2, 2.5];
 const GRAVITY = 0.29;
 const JUMP = 6.05;
 const JUMP_GRACE = 6;
@@ -31,6 +32,8 @@ export function createRun() {
     frame: 0,
     collected: new Set(),
     counts: { burger: 0, tulip: 0, heart: 0, bag: 0 },
+    energy: MAX_ENERGY,
+    coffees: [],
     combat: createCombat(),
     coyote: JUMP_GRACE,
     buffer: 0,
@@ -56,11 +59,40 @@ function move(player, axis) {
   }
 }
 
+function updateEnergy(run, events) {
+  if (events.some((event) => event.type === 'combat-hit')) {
+    run.energy -= 1;
+    if (run.energy === 0) {
+      events.push({ type: 'exhausted' });
+      return;
+    }
+  }
+
+  for (const event of events) {
+    if (event.type !== 'defeat') continue;
+    const missing = MAX_ENERGY - run.energy;
+    for (const x of event.coffee.slice(0, missing)) run.coffees.push({ x, y: FLOOR - 16 });
+  }
+
+  run.coffees = run.coffees.filter(({ x, y }) => {
+    if (
+      run.energy === MAX_ENERGY ||
+      !overlaps(run.player, { x: x - 8, y: y - 12, w: 16, h: 24 })
+    ) {
+      return true;
+    }
+    run.energy += 1;
+    events.push({ type: 'coffee', x, y });
+    return false;
+  });
+}
+
 export function advance(run, { direction = 0, jump = false, attack = false } = {}) {
+  if (run.energy === 0) return [];
   run.frame += 1;
   const player = run.player;
   const events = [];
-  const target = direction * SPEED;
+  const target = direction * SPEED_BY_ENERGY[run.energy];
   if (direction) player.facing = direction;
   player.vx += clamp(target - player.vx, -ACCELERATION, ACCELERATION);
 
@@ -104,9 +136,11 @@ export function advance(run, { direction = 0, jump = false, attack = false } = {
   }
 
   advanceCombat(run.combat, run.player, run.frame, attack, events);
+  updateEnergy(run, events);
 
   const targetCamera = clamp(run.player.x - WIDTH * 0.37, 0, WORLD_END - WIDTH);
   run.camera += (targetCamera - run.camera) * 0.14;
+  if (run.energy === 0) return events;
 
   if (run.player.x >= AIRPORT_MEETING) {
     if (hasGifts(run)) {

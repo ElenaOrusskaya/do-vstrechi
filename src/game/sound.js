@@ -15,6 +15,8 @@ const melodies = {
   reflect: [698, 1047],
   defeat: [440, 660, 880],
   'combat-hit': [219, 138],
+  coffee: [440, 587, 784],
+  exhausted: [370, 294, 220],
   reunion: [392, 523, 659, 784, 659, 1047],
 };
 
@@ -34,7 +36,8 @@ export function createSound() {
   let inCombat = false;
 
   const enabled = () => wanted && context?.state === 'running';
-  const musicLevel = () => (mode === 'paused' ? 0.18 : mode === 'note' ? 0.26 : 0.43);
+  const musicLevel = () =>
+    mode === 'paused' || mode === 'exhausted' ? 0.18 : mode === 'note' ? 0.26 : 0.43;
 
   function syncVolume() {
     if (!master) return;

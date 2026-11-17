@@ -41,6 +41,18 @@ const icons = {
     '.obbbbbo.',
     '.ooooooo.',
   ],
+  coffee: [
+    '.....oo..',
+    '.....o...',
+    '.ooooooo.',
+    'owwwwwwwo',
+    '.ooooboo.',
+    '.oybbboo.',
+    '.oyyyybo.',
+    '.oyyybo..',
+    '..oyybo..',
+    '..ooooo..',
+  ],
   home: [
     '....m....',
     '...mmm...',

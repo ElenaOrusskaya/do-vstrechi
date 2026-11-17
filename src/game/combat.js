@@ -1,8 +1,7 @@
 import { clamp, overlaps } from './geometry.js';
-import { FLOOR, SOLIDS, WORLD_END } from './level.js';
+import { ENCOUNTERS, FLOOR, SOLIDS, WORLD_END } from './level.js';
 
 export const TRIDENT = { x: 113, y: 170 };
-const ENEMY_POSITIONS = [212, 1458, 2578];
 const ENEMY_HEIGHT = 40;
 const ALERT_RANGE = 128;
 const SHOT_WARNING = 27;
@@ -19,8 +18,9 @@ export function createCombat() {
     attackEnds: 0,
     attackFacing: 1,
     invulnerableUntil: 0,
-    enemies: ENEMY_POSITIONS.map((x) => ({
+    enemies: ENCOUNTERS.map(({ x, coffee }) => ({
       x,
+      coffee,
       y: FLOOR - ENEMY_HEIGHT,
       w: 22,
       h: ENEMY_HEIGHT,
@@ -95,7 +95,12 @@ function updateEnemy(combat, enemy, player, frame, hitbox, events) {
   if (enemy.defeated) return;
   if (hitbox && overlaps(enemy, hitbox)) {
     enemy.defeated = true;
-    events.push({ type: 'defeat', x: enemy.x + enemy.w / 2, y: enemy.y + 12 });
+    events.push({
+      type: 'defeat',
+      x: enemy.x + enemy.w / 2,
+      y: enemy.y + 12,
+      coffee: enemy.coffee,
+    });
     return;
   }
 
