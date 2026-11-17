@@ -1,4 +1,6 @@
+import { thrust, TRIDENT } from '../game/combat.js';
 import { AIRPORT_MEETING, FLOOR, HEIGHT, ITEMS, PLATFORMS, WIDTH } from '../game/level.js';
+import { paintEnemy, paintShot, paintTrident } from './combat.js';
 import { character, icon, rect } from './pixels.js';
 import { background, frontDoor, landmarks, sign } from './scenery.js';
 
@@ -7,6 +9,10 @@ const sparkColors = {
   tulip: '#fff3ae',
   heart: '#ffa0b0',
   bag: '#ffe585',
+  weapon: '#ffae96',
+  reflect: '#ffe68d',
+  defeat: '#cba4fa',
+  'combat-hit': '#ff9a9e',
 };
 
 function platform(ctx, { x: worldX, y, w, h, kind }, camera) {
@@ -50,7 +56,7 @@ export function paintCover(ctx, time) {
 }
 
 export function paintRun(ctx, run, sparks) {
-  const { camera, player, frame, zone } = run;
+  const { camera, player, frame, zone, combat } = run;
   background(ctx, camera, zone);
   if (camera < 77) frontDoor(ctx, camera);
   landmarks(ctx, camera);
@@ -68,14 +74,43 @@ export function paintRun(ctx, run, sparks) {
       rect(ctx, '#fff0a9', item.x - camera + 11, item.y - 13, 1, 3);
     }
   }
+  if (!combat.armed) {
+    paintTrident(
+      ctx,
+      TRIDENT.x - camera,
+      TRIDENT.y - 15 + Math.round(Math.sin(frame / 10) * 2),
+    );
+  }
+  for (const enemy of combat.enemies) {
+    if (!enemy.defeated && enemy.x + enemy.w >= camera && enemy.x <= camera + WIDTH) {
+      paintEnemy(ctx, enemy, camera, frame);
+    }
+  }
+  for (const shot of combat.shots) paintShot(ctx, shot, camera);
+
   const x = player.x - camera;
+  const strike = thrust(combat, player, frame);
+  const facing = strike?.facing ?? player.facing;
   if (player.grounded && player.y + player.h === FLOOR) shadow(ctx, x, 12);
   const moving = Math.abs(player.vx) > 0.4 && player.grounded;
+  ctx.save();
+  if (frame < combat.invulnerableUntil && frame % 9 < 4) ctx.globalAlpha = 0.55;
   character(ctx, 'vanya', x - 1, player.y + player.h, {
-    facing: player.facing,
+    facing,
     step: moving ? [-1, 0, 2, 0][Math.floor(frame / 5) % 4] : 0,
     jump: !player.grounded,
   });
+  if (strike) {
+    const tip = strike.edge + facing * (strike.extension + 1) - camera;
+    paintTrident(ctx, tip, strike.y, facing);
+    const forward = Math.min(8, Math.round(strike.extension * 0.4));
+    const armX = strike.edge - camera - (facing === 1 ? 4 : forward);
+    rect(ctx, '#393644', armX, strike.y - 2, forward + 4, 4);
+    rect(ctx, '#efb39d', armX + (facing === 1 ? forward + 2 : -2), strike.y - 2, 2, 3);
+  } else if (combat.armed) {
+    paintTrident(ctx, x + (facing === 1 ? player.w + 3 : -3), player.y + 4);
+  }
+  ctx.restore();
   const lenaX = AIRPORT_MEETING + 33 - camera;
   if (lenaX < WIDTH) {
     shadow(ctx, lenaX, 12);

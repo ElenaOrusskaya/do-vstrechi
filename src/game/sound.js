@@ -1,4 +1,5 @@
 import { renderMusic } from './music.js';
+import humusUrl from './humus.wav?inline';
 
 const melodies = {
   start: [392, 523, 659],
@@ -8,6 +9,11 @@ const melodies = {
   heart: [523, 659, 784, 1047],
   bag: [392, 523, 659, 784],
   fall: [321, 220, 160],
+  weapon: [349, 523, 783],
+  attack: [168, 260],
+  reflect: [698, 1047],
+  defeat: [440, 660, 880],
+  'combat-hit': [219, 138],
   reunion: [392, 523, 659, 784, 659, 1047],
 };
 
@@ -16,6 +22,8 @@ export function createSound() {
   let master;
   let music;
   let loadingMusic;
+  let loadingVoice;
+  let notification;
   let wanted = true;
   let mode = 'menu';
 
@@ -52,12 +60,30 @@ export function createSound() {
       loadingMusic ??= startTrack().catch(() => {
         // The effects still work if offline rendering is unavailable.
       });
+      loadingVoice ??= fetch(humusUrl)
+        .then((response) => response.arrayBuffer())
+        .then((bytes) => context.decodeAudioData(bytes))
+        .then((buffer) => {
+          notification = buffer;
+        })
+        .catch(() => {
+          // The on-screen speech bubble is available without audio.
+        });
     }
     return enabled();
   }
 
   function play(name) {
     if (!enabled() || document.hidden) return;
+    if (name === 'shot') {
+      if (notification) {
+        const voice = context.createBufferSource();
+        voice.buffer = notification;
+        voice.connect(master);
+        voice.start();
+      }
+      return;
+    }
     const notes = melodies[name];
     if (!notes) return;
     notes.forEach((pitch, index) => {

@@ -49,6 +49,7 @@ async function startSound(cue) {
 function begin() {
   run = createRun();
   sparks = [];
+  ui.weapon(false);
   ui.zone(0);
   ui.counts(run.counts);
   ui.intro();
@@ -73,6 +74,22 @@ function missingGifts() {
 
 function handle(event, time) {
   switch (event.type) {
+    case 'weapon':
+      ui.weapon(true);
+      ui.toast('Трезубец найден! F или «Удар»', 'weapon');
+      sparks.push({ ...event, kind: event.type, age: 0 });
+      sound.play(event.type);
+      break;
+    case 'attack':
+    case 'shot':
+      sound.play(event.type);
+      break;
+    case 'reflect':
+    case 'defeat':
+    case 'combat-hit':
+      sparks.push({ ...event, kind: event.type, age: 0 });
+      sound.play(event.type);
+      break;
     case 'jump':
       sound.play('jump');
       break;
@@ -168,6 +185,7 @@ ui.cardButton.addEventListener('click', () => {
 });
 ui.cardSecondary.addEventListener('click', () => {
   run = createRun();
+  ui.weapon(false);
   ui.zone(0);
   ui.counts(run.counts);
   changeMode('menu');

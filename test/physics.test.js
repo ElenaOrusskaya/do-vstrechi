@@ -3,6 +3,40 @@ import test from 'node:test';
 import { AIRPORT_MEETING, FLOOR, TOTALS, ZONES } from '../src/game/level.js';
 import { advance, createRun } from '../src/game/physics.js';
 
+function approachFirstShot() {
+  const run = createRun();
+  const events = [];
+  while (run.player.x < 123) events.push(...advance(run, { direction: 1 }));
+  while (!run.combat.shots.length && run.frame < 75) events.push(...advance(run));
+  assert.ok(events.some((event) => event.type === 'weapon'));
+  assert.ok(events.some((event) => event.type === 'shot'));
+  return run;
+}
+
+test('колющий удар отражает сообщение, а попадание вблизи побеждает противника', () => {
+  const run = approachFirstShot();
+  while (run.combat.shots[0].x > run.player.x + 38) advance(run);
+
+  const parry = [];
+  for (let frame = 0; frame < 7; frame++) parry.push(...advance(run, { attack: true }));
+  assert.equal(parry.filter((event) => event.type === 'reflect').length, 1);
+  assert.ok(run.combat.shots[0].reflected && run.combat.shots[0].vx > 0);
+  assert.equal(run.combat.enemies[0].defeated, false);
+
+  for (let frame = 0; frame < 38; frame++) advance(run, { direction: 1, attack: true });
+  assert.equal(run.combat.enemies[0].defeated, true);
+});
+
+test('вовремя начатый прыжок проходит над сообщением без урона', () => {
+  const run = approachFirstShot();
+  while (run.combat.shots[0].x > run.player.x + 42) advance(run);
+  const events = advance(run, { jump: true });
+  for (let frame = 0; frame < 35; frame++) events.push(...advance(run));
+  assert.ok(events.some((event) => event.type === 'jump'));
+  assert.ok(!events.some((event) => event.type === 'combat-hit'));
+  assert.ok(run.combat.shots[0].x < run.player.x);
+});
+
 test('Ваня может пройти весь маршрут, собрать подарки и прочитать все записки', () => {
   const run = createRun();
   const jumpAt = [225, 414, 606, 822, 1088, 1218, 1332, 1508, 1668, 1837, 2145, 2204, 2390];

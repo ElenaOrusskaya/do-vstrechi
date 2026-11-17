@@ -71,7 +71,10 @@ export function mount(root) {
             <button type="button" data-input="left" aria-label="Влево">←</button>
             <button type="button" data-input="right" aria-label="Вправо">→</button>
           </div>
-          <button type="button" data-input="jump" aria-label="Прыжок">↑ Прыжок</button>
+          <div class="touch-actions">
+            <button type="button" data-input="jump" aria-label="Прыжок">Прыжок</button>
+            <button type="button" data-input="attack" aria-label="Удар трезубцем" disabled>Удар</button>
+          </div>
         </div>
       </section>
       <div class="details">
@@ -80,8 +83,9 @@ export function mount(root) {
           <div class="control-desk">
             <span class="control"><kbd>←</kbd> <kbd>→</kbd> <span>Движение</span></span>
             <span class="control"><kbd>Пробел</kbd> <span>Прыжок</span></span>
+            <span class="control"><kbd>F</kbd> <span>Удар</span></span>
           </div>
-          <p class="control-touch">Стрелки для движения, «Прыжок» для препятствий</p>
+          <p class="control-touch">Найди трезубец, чтобы открыть «Удар»</p>
         </section>
         <section class="details-panel route" aria-label="Маршрут">
           <h2 class="eyebrow">Маршрут</h2>

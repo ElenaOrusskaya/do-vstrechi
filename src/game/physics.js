@@ -1,3 +1,5 @@
+import { advanceCombat, createCombat, resetCombatPosition } from './combat.js';
+import { clamp, overlaps } from './geometry.js';
 import {
   AIRPORT_MEETING,
   FLOOR,
@@ -16,10 +18,6 @@ const JUMP = 6.05;
 const JUMP_GRACE = 6;
 const ACCELERATION = 0.48;
 
-const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
-const overlaps = (a, b) =>
-  a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-
 function spawn(x) {
   return { x, y: FLOOR - 30, w: 13, h: 30, vx: 0, vy: 0, grounded: true, facing: 1 };
 }
@@ -33,6 +31,7 @@ export function createRun() {
     frame: 0,
     collected: new Set(),
     counts: { burger: 0, tulip: 0, heart: 0, bag: 0 },
+    combat: createCombat(),
     coyote: JUMP_GRACE,
     buffer: 0,
     atGate: false,
@@ -57,7 +56,7 @@ function move(player, axis) {
   }
 }
 
-export function advance(run, { direction = 0, jump = false } = {}) {
+export function advance(run, { direction = 0, jump = false, attack = false } = {}) {
   run.frame += 1;
   const player = run.player;
   const events = [];
@@ -85,6 +84,7 @@ export function advance(run, { direction = 0, jump = false } = {}) {
     run.buffer = 0;
     run.coyote = JUMP_GRACE;
     run.camera = clamp(run.player.x - WIDTH * 0.37, 0, WORLD_END - WIDTH);
+    resetCombatPosition(run.combat);
     events.push({ type: 'fall' });
   }
 
@@ -102,6 +102,8 @@ export function advance(run, { direction = 0, jump = false } = {}) {
     run.counts[item.kind] += 1;
     events.push({ type: 'pickup', kind: item.kind, note: item.note, x: item.x, y: item.y });
   }
+
+  advanceCombat(run.combat, run.player, run.frame, attack, events);
 
   const targetCamera = clamp(run.player.x - WIDTH * 0.37, 0, WORLD_END - WIDTH);
   run.camera += (targetCamera - run.camera) * 0.14;

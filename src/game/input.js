@@ -6,20 +6,24 @@ const keys = new Map([
   ['ArrowUp', 'jump'],
   ['KeyW', 'jump'],
   ['Space', 'jump'],
+  ['KeyF', 'attack'],
 ]);
 
 export function createInput(root, isPlaying) {
   const pressed = new Map();
   let jump = false;
+  let attack = false;
 
   function press(id, action) {
     pressed.set(id, action);
     if (action === 'jump') jump = true;
+    if (action === 'attack') attack = true;
   }
 
   function clear() {
     pressed.clear();
     jump = false;
+    attack = false;
     for (const button of root.querySelectorAll('[data-input]')) {
       button.classList.remove('is-held');
     }
@@ -58,8 +62,9 @@ export function createInput(root, isPlaying) {
     sample() {
       const actions = new Set(pressed.values());
       const direction = Number(actions.has('right')) - Number(actions.has('left'));
-      const result = { direction, jump };
+      const result = { direction, jump, attack: attack || actions.has('attack') };
       jump = false;
+      attack = false;
       return result;
     },
   };

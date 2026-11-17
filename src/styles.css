@@ -369,6 +369,11 @@ button:focus-visible,
 .stage-toast {
   top: 14px;
 }
+.stage-toast[data-kind='weapon'] {
+  top: 46px;
+  left: 12px;
+  transform: none;
+}
 .scene-caption {
   bottom: 14px;
   background: #fff0d4;
@@ -455,6 +460,7 @@ button:focus-visible,
 }
 .control-desk {
   display: flex;
+  flex-wrap: wrap;
   gap: 18px;
   align-items: center;
 }
@@ -560,27 +566,38 @@ kbd {
     display: flex;
     justify-content: space-between;
     margin-top: 8px;
-    gap: 8px;
+    gap: 5px;
   }
-  .touch-direction {
+  .touch-direction,
+  .touch-actions {
     display: flex;
-    gap: 8px;
+    gap: 5px;
   }
   .touch-controls button {
     touch-action: none;
     user-select: none;
     min-height: 46px;
-    min-width: 53px;
+    min-width: 44px;
     border: 1px solid #d4bad5;
     border-radius: 5px;
     background: #f3e5f1;
-    padding: 0 12px;
+    padding: 0 7px;
     color: var(--ink);
-    font: 800 14px var(--mono);
+    font: 800 13px var(--mono);
     box-shadow: 0 2px 0 #ddc8dd;
   }
   .touch-direction button {
     font-size: 20px;
+  }
+  .touch-actions [data-input='attack']:enabled {
+    background: #ffddad;
+    border-color: #c2959d;
+  }
+  .touch-actions [data-input='attack']:enabled.is-held {
+    background: #edb995;
+  }
+  .touch-actions button:disabled {
+    opacity: 0.48;
   }
   .stage-pause {
     width: 44px;
@@ -708,6 +725,10 @@ kbd {
   }
   .stage-toast {
     top: 54px;
+  }
+  .stage-toast[data-kind='weapon'] {
+    top: 30px;
+    left: 5px;
   }
   .stage-pause .pixel-icon {
     width: 20px;

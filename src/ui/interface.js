@@ -15,6 +15,8 @@ export function createInterface(root) {
   const start = select('[data-start]');
   const pause = select('[data-pause]');
   const touch = select('.touch-controls');
+  const attack = select('[data-input="attack"]');
+  const touchTip = select('.control-touch');
   const cover = select('.cover');
   const top = select('.stage-top');
   const details = select('.details');
@@ -68,6 +70,12 @@ export function createInterface(root) {
     cardSecondary,
     canvas: select('.scene'),
     mode,
+    weapon(armed) {
+      attack.disabled = !armed;
+      touchTip.textContent = armed
+        ? 'Отражай сферы кнопкой «Удар» или перепрыгивай их.'
+        : 'Найди трезубец, чтобы открыть «Удар»';
+    },
     intro() {
       card({
         icon: 'home',
@@ -119,9 +127,10 @@ export function createInterface(root) {
         stat.closest('.stat').classList.toggle('is-complete', value === TOTALS[kind]);
       }
     },
-    toast(message) {
+    toast(message, kind = '') {
       window.clearTimeout(toastTimer);
       toast.textContent = message;
+      toast.dataset.kind = kind;
       toast.hidden = false;
       toastTimer = window.setTimeout(() => {
         toast.hidden = true;
