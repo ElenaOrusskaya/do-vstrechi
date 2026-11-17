@@ -1,5 +1,6 @@
 import './styles.css';
 import { paintCover, paintReunion, paintRun } from './art/renderer.js';
+import { hasCombatThreat } from './game/combat.js';
 import { createInput } from './game/input.js';
 import { TOTALS } from './game/level.js';
 import { advance, createRun } from './game/physics.js';
@@ -48,6 +49,7 @@ async function startSound(cue) {
 
 function begin() {
   run = createRun();
+  sound.setCombat(false);
   sparks = [];
   ui.weapon(false);
   ui.zone(0);
@@ -150,7 +152,9 @@ function frame(time) {
     elapsed += delta;
     while (elapsed >= 1000 / 60 && mode === 'playing') {
       elapsed -= 1000 / 60;
-      for (const event of advance(run, input.sample())) handle(event, time);
+      const events = advance(run, input.sample());
+      sound.setCombat(hasCombatThreat(run.combat, run.player));
+      for (const event of events) handle(event, time);
       sparks.forEach((spark) => {
         spark.age += 1;
       });
@@ -185,6 +189,7 @@ ui.cardButton.addEventListener('click', () => {
 });
 ui.cardSecondary.addEventListener('click', () => {
   run = createRun();
+  sound.setCombat(false);
   ui.weapon(false);
   ui.zone(0);
   ui.counts(run.counts);

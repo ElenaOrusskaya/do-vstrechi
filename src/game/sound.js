@@ -1,3 +1,4 @@
+import { renderBattleMusic } from './battle-music.js';
 import { renderMusic } from './music.js';
 import humusUrl from './humus.wav?inline';
 
@@ -20,12 +21,17 @@ const melodies = {
 export function createSound() {
   let context;
   let master;
-  let music;
+  let musicBus;
+  let ambientTrack;
+  let battleTrack;
+  let battleBuffer;
   let loadingMusic;
+  let loadingBattle;
   let loadingVoice;
   let notification;
   let wanted = true;
   let mode = 'menu';
+  let inCombat = false;
 
   const enabled = () => wanted && context?.state === 'running';
   const musicLevel = () => (mode === 'paused' ? 0.18 : mode === 'note' ? 0.26 : 0.43);
@@ -35,15 +41,33 @@ export function createSound() {
     master.gain.setTargetAtTime(wanted && !document.hidden ? 1 : 0, context.currentTime, 0.04);
   }
 
-  async function startTrack() {
-    const buffer = await renderMusic();
-    const track = context.createBufferSource();
-    music = context.createGain();
-    music.gain.value = musicLevel();
-    track.buffer = buffer;
-    track.loop = true;
-    track.connect(music).connect(master);
-    track.start();
+  function loop(buffer) {
+    const source = context.createBufferSource();
+    const volume = context.createGain();
+    volume.gain.value = 0;
+    source.buffer = buffer;
+    source.loop = true;
+    source.connect(volume).connect(musicBus);
+    source.start();
+    return { source, volume };
+  }
+
+  function syncMusic() {
+    if (!context) return;
+    const battleMode = mode === 'playing' || mode === 'paused' || mode === 'note';
+    const playingBattle = inCombat && battleMode && battleBuffer;
+    const now = context.currentTime;
+    const level = musicLevel();
+    ambientTrack?.volume.gain.setTargetAtTime(playingBattle ? 0 : level, now, 0.17);
+
+    if (playingBattle) {
+      battleTrack ??= loop(battleBuffer);
+      battleTrack.volume.gain.setTargetAtTime(level * 0.54, now, 0.12);
+    } else if (battleTrack) {
+      battleTrack.volume.gain.setTargetAtTime(0, now, 0.14);
+      battleTrack.source.stop(now + 0.8);
+      battleTrack = null;
+    }
   }
 
   async function start() {
@@ -53,13 +77,29 @@ export function createSound() {
       master = context.createGain();
       master.gain.value = 0;
       master.connect(context.destination);
+      musicBus = context.createGain();
+      musicBus.connect(master);
     }
     if (context.state !== 'running') await context.resume();
     syncVolume();
     if (enabled()) {
-      loadingMusic ??= startTrack().catch(() => {
-        // The effects still work if offline rendering is unavailable.
-      });
+      loadingBattle ??= renderBattleMusic()
+        .then((buffer) => {
+          battleBuffer = buffer;
+          syncMusic();
+        })
+        .catch(() => {
+          // Ambient music can continue if the battle track cannot be rendered.
+        });
+      loadingMusic ??= Promise.resolve()
+        .then(renderMusic)
+        .then((buffer) => {
+          ambientTrack = loop(buffer);
+          syncMusic();
+        })
+        .catch(() => {
+          // The effects still work if offline rendering is unavailable.
+        });
       loadingVoice ??= fetch(humusUrl)
         .then((response) => response.arrayBuffer())
         .then((bytes) => context.decodeAudioData(bytes))
@@ -78,6 +118,10 @@ export function createSound() {
     if (name === 'shot') {
       if (notification) {
         const voice = context.createBufferSource();
+        const now = context.currentTime;
+        musicBus.gain.cancelScheduledValues(now);
+        musicBus.gain.setTargetAtTime(0.24, now, 0.035);
+        musicBus.gain.setTargetAtTime(1, now + notification.duration, 0.17);
         voice.buffer = notification;
         voice.connect(master);
         voice.start();
@@ -114,7 +158,12 @@ export function createSound() {
     },
     setMode(next) {
       mode = next;
-      music?.gain.setTargetAtTime(musicLevel(), context.currentTime, 0.15);
+      syncMusic();
+    },
+    setCombat(active) {
+      if (inCombat === active) return;
+      inCombat = active;
+      syncMusic();
     },
   };
 }

@@ -43,6 +43,14 @@ export function resetCombatPosition(combat) {
   }
 }
 
+export function hasCombatThreat(combat, player) {
+  const center = player.x + player.w / 2;
+  return (
+    combat.enemies.some((enemy) => !enemy.defeated && enemy.nextShot !== null) ||
+    combat.shots.some((shot) => !shot.reflected && Math.abs(shot.x - center) <= ALERT_RANGE)
+  );
+}
+
 export function thrust(combat, player, frame) {
   if (frame >= combat.attackEnds) return null;
   const elapsed = ATTACK_DURATION - (combat.attackEnds - frame);
